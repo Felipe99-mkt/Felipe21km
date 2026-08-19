@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>FelipeRUN — Meia Maratona 21km</title>
+<meta name="theme-color" content="#0A0E12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FelipeRUN">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0A0E12;
+    --bg-alt: #0E141A;
+    --surface: #131A22;
+    --surface-2: #1A232D;
+    --line: #232E39;
+    --text: #EDF2F6;
+    --text-dim: #8A98A6;
+    --text-faint: #57646F;
+    --volt: #C6FF3D;
+    --volt-dim: #7C9E26;
+    --leve: #3DDBFF;
+    --tempo: #FF6B4A;
+    --longao: #C6FF3D;
+    --descanso: #3A4550;
+    --race: #FFD23D;
+    --danger: #FF5A5A;
+    --gold: #FFD23D;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #142031 0%, var(--bg) 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Space Grotesk', system-ui, sans-serif;
+    min-height:100vh;
+    padding-bottom:48px;
+    overflow-x:hidden;
+  }
+  .wrap{max-width:640px; margin:0 auto; padding:0 16px;}
+
+  /* SPLASH SCREEN */
+  #splash{
+    position:fixed; inset:0; z-index:999;
+    background: radial-gradient(1200px 700px at 50% 30%, #16202B 0%, var(--bg) 60%), var(--bg);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+  }
+  #splash.hidden{opacity:0; visibility:hidden; pointer-events:none;}
+  .splash-ring{
+    width:88px; height:88px; border-radius:50%;
+    border:3px solid var(--surface-2);
+    border-top-color:var(--volt);
+    animation: spin 0.9s linear infinite;
+    margin-bottom:22px;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .splash-name{
+    font-family:'Archivo Black', sans-serif; font-size:26px; letter-spacing:-0.5px;
+    opacity:0; animation: fadeUp 0.6s ease 0.15s forwards;
+  }
+  .splash-name span{color:var(--volt);}
+  .splash-sub{
+    font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--text-faint);
+    letter-spacing:2px; text-transform:uppercase; margin-top:8px;
+    opacity:0; animation: fadeUp 0.6s ease 0.3s forwards;
+  }
+  @keyframes fadeUp{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
+
+  /* CONFETTI */
+  #confetti-layer{ position:fixed; inset:0; pointer-events:none; z-index:500; overflow:hidden; }
+  .confetti-piece{
+    position:absolute; top:-12px; width:8px; height:14px; opacity:0.9;
+    animation: confetti-fall linear forwards;
+  }
+  @keyframes confetti-fall{
+    to{ transform: translateY(110vh) rotate(600deg); opacity:0.2; }
+  }
+
+  /* WEEK BADGE TOAST */
+  #week-toast{
+    position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(20px);
+    background:var(--surface-2); border:1px solid var(--volt); border-radius:14px;
+    padding:12px 18px; display:flex; align-items:center; gap:10px;
+    box-shadow:0 8px 30px rgba(0,0,0,0.5);
+    opacity:0; pointer-events:none; transition:all 0.35s ease; z-index:600;
+    max-width:88%;
+  }
+  #week-toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  #week-toast .toast-emoji{ font-size:22px; }
+  #week-toast .toast-text{ font-size:12.5px; color:var(--text); }
+  #week-toast .toast-text b{ color:var(--volt); }
+
+  /* HEADER */
+  header{
+    padding:22px 16px 18px;
+    position:sticky; top:0; z-index:20;
+    background:linear-gradient(180deg, rgba(10,14,18,0.97) 0%, rgba(10,14,18,0.94) 70%, rgba(10,14,18,0) 100%);
+    backdrop-filter: blur(6px);
+  }
+  .header-inner{max-width:640px; margin:0 auto;}
+  .brand{
+    display:flex; align-items:baseline; justify-content:space-between;
+    margin-bottom:2px;
+  }
+  .brand-name{
+    font-family:'Archivo Black', sans-serif;
+    font-size:22px;
+    letter-spacing:-0.5px;
+    color:var(--text);
+  }
+  .brand-name span{color:var(--volt);}
+  .brand-tag{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    color:var(--text-faint);
+    text-transform:uppercase;
+    letter-spacing:1.5px;
+  }
+
+  /* COUNTDOWN / DASHBOARD */
+  .dash{
+    margin-top:16px;
+    display:grid;
+    grid-template-columns: 118px 1fr;
+    gap:16px;
+    align-items:center;
+  }
+  .ring-wrap{position:relative; width:118px; height:118px;}
+  .ring-wrap svg{transform:rotate(-90deg);}
+  .ring-bg{fill:none; stroke:var(--surface-2); stroke-width:9;}
+  .ring-fg{fill:none; stroke:var(--volt); stroke-width:9; stroke-linecap:round; transition:stroke-dashoffset 0.6s ease;}
+  .ring-label{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  }
+  .ring-pct{font-family:'Archivo Black', sans-serif; font-size:22px; color:var(--text);}
+  .ring-sub{font-family:'JetBrains Mono', monospace; font-size:9px; color:var(--text-faint); letter-spacing:0.5px; margin-top:2px;}
+
+  .dash-stats{display:flex; flex-direction:column; gap:10px;}
+  .stat-row{display:flex; justify-content:space-between; align-items:baseline; border-bottom:1px solid var(--line); padding-bottom:8px;}
+  .stat-row:last-child{border-bottom:none; padding-bottom:0;}
+  .stat-label{font-size:11px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.8px;}
+  .stat-value{font-family:'JetBrains Mono', monospace; font-weight:700; font-size:15px; color:var(--text);}
+  .stat-value.accent{color:var(--volt);}
+  .stat-value.race-day{color:var(--race);}
+
+  /* PROGRESS BAR (linear, weeks) */
+  .weekbar{margin-top:18px;}
+  .weekbar-track{
+    height:6px; border-radius:4px; background:var(--surface-2); overflow:hidden; position:relative;
+  }
+  .weekbar-fill{
+    height:100%; background:linear-gradient(90deg, var(--volt-dim), var(--volt)); border-radius:4px;
+    transition:width 0.5s ease;
+  }
+  .weekbar-caption{
+    display:flex; justify-content:space-between; margin-top:6px;
+    font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--text-faint); letter-spacing:0.5px;
+  }
+
+  /* WEEK NAV */
+  .weeknav{
+    display:flex; gap:6px; overflow-x:auto; padding:16px 16px 4px; margin:0 -16px;
+    scrollbar-width:none;
+  }
+  .weeknav::-webkit-scrollbar{display:none;}
+  .weekchip{
+    flex:0 0 auto;
+    padding:8px 12px;
+    border-radius:10px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--text-dim);
+    cursor:pointer;
+    white-space:nowrap;
+    position:relative;
+    transition:all 0.15s ease;
+  }
+  .weekchip.active{
+    background:var(--surface-2);
+    border-color:var(--volt);
+    color:var(--volt);
+  }
+  .weekchip .dot{
+    display:inline-block; width:6px; height:6px; border-radius:50%;
+    background:var(--descanso); margin-left:6px; vertical-align:middle;
+  }
+  .weekchip.done .dot{background:var(--volt);}
+  .weekchip.race-chip{border-color:var(--race); color:var(--race);}
+  .weekchip.race-chip.active{background:rgba(255,210,61,0.12);}
+
+  /* WEEK PANEL */
+  .week-panel{padding:14px 0 0;}
+  .week-head{
+    display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; gap:10px;
+  }
+  .week-title{
+    font-family:'Archivo Black', sans-serif; font-size:19px; letter-spacing:-0.3px;
+  }
+  .week-dates{font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--text-faint); margin-top:3px;}
+  .week-focus-badge{
+    font-size:10px; text-transform:uppercase; letter-spacing:0.6px;
+    padding:5px 10px; border-radius:20px; white-space:nowrap;
+    background:var(--surface-2); color:var(--text-dim); border:1px solid var(--line);
+  }
+  .week-obs{
+    font-size:13px; color:var(--text-dim); line-height:1.5; margin-bottom:16px;
+    padding:12px 14px; background:var(--surface); border-left:2px solid var(--volt-dim); border-radius:0 8px 8px 0;
+  }
+  .week-obs.recovery{border-left-color:var(--leve);}
+  .week-obs.race{border-left-color:var(--race); color:#F0DFA0;}
+
+  .day-list{display:flex; flex-direction:column; gap:8px;}
+  .day-card{
+    display:flex; align-items:center; gap:12px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:12px 14px;
+    position:relative;
+    overflow:hidden;
+    transition:border-color 0.15s ease, background 0.15s ease;
+  }
+  .day-card::before{
+    content:''; position:absolute; left:0; top:0; bottom:0; width:3px;
+  }
+  .day-card.type-D::before{background:var(--descanso);}
+  .day-card.type-L::before{background:var(--leve);}
+  .day-card.type-T::before{background:var(--tempo);}
+  .day-card.type-G::before{background:var(--longao);}
+  .day-card.type-R::before{background:var(--race);}
+  .day-card.checked{background:var(--surface-2); border-color:var(--line);}
+  .day-card.type-R{background:linear-gradient(90deg, rgba(255,210,61,0.08), var(--surface));}
+
+  .day-check{
+    flex:0 0 auto; width:26px; height:26px; border-radius:50%;
+    border:2px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; background:var(--bg-alt);
+    transition:all 0.15s ease;
+  }
+  .day-check svg{width:14px; height:14px; opacity:0; transition:opacity 0.15s ease;}
+  .day-card.checked .day-check{background:var(--volt); border-color:var(--volt);}
+  .day-card.checked .day-check svg{opacity:1;}
+  .day-card.checked .day-check svg path{stroke:#0A0E12;}
+
+  .day-info{flex:1; min-width:0;}
+  .day-name{font-size:11px; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-faint); font-family:'JetBrains Mono', monospace;}
+  .day-type{font-size:14.5px; font-weight:600; margin-top:2px;}
+  .day-card.checked .day-type{color:var(--text-dim); text-decoration:line-through; text-decoration-color:var(--text-faint);}
+
+  .day-km{
+    flex:0 0 auto; font-family:'JetBrains Mono', monospace; font-weight:700; font-size:15px;
+    color:var(--text);
+    text-align:right;
+    min-width:44px;
+  }
+  .day-card.type-D .day-km{color:var(--text-faint); font-weight:400;}
+  .day-card.type-R .day-km{color:var(--race); font-size:16px;}
+
+  .legend{
+    display:flex; flex-wrap:wrap; gap:12px; margin:20px 0 4px;
+    padding:12px 14px; background:var(--surface); border-radius:10px; border:1px solid var(--line);
+  }
+  .legend-item{display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-dim);}
+  .legend-dot{width:8px; height:8px; border-radius:50%;}
+
+  footer{
+    text-align:center; padding:28px 16px 0; color:var(--text-faint);
+    font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:0.5px;
+  }
+  footer .reset-btn{
+    display:inline-block; margin-top:14px; padding:8px 16px;
+    background:transparent; border:1px solid var(--line); border-radius:20px;
+    color:var(--text-faint); font-family:'JetBrains Mono', monospace; font-size:10px;
+    cursor:pointer; letter-spacing:0.5px;
+  }
+  footer .reset-btn:active{border-color:var(--danger); color:var(--danger);}
+
+  @media (max-width:380px){
+    .brand-name{font-size:19px;}
+    .ring-wrap{width:100px; height:100px;}
+    .ring-pct{font-size:19px;}
+  }
+
+  /* CHECK ANIMATION */
+  .day-check{ transform: scale(1); }
+  .day-check.pop{ animation: check-pop 0.38s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes check-pop{
+    0%{ transform: scale(1); }
+    40%{ transform: scale(1.28); }
+    100%{ transform: scale(1); }
+  }
+  .day-card{ transition: border-color 0.15s ease, background 0.25s ease, transform 0.15s ease; }
+  .day-card:active{ transform: scale(0.985); }
+
+  /* STREAK / TROPHY ROW */
+  .badges-row{
+    display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;
+  }
+  .badge-pill{
+    display:flex; align-items:center; gap:6px;
+    background:var(--surface); border:1px solid var(--line); border-radius:20px;
+    padding:6px 12px; font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--text-dim);
+  }
+  .badge-pill .emoji{ font-size:13px; }
+  .badge-pill.streak-active{ border-color:var(--tempo); color:var(--tempo); }
+  .badge-pill.trophy-active{ border-color:var(--gold); color:var(--gold); }
+
+  /* PACE CALCULATOR */
+  .pace-card{
+    margin:22px 0 4px; background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px;
+  }
+  .pace-title{
+    display:flex; align-items:center; justify-content:space-between; cursor:pointer;
+  }
+  .pace-title-text{ font-family:'Archivo Black', sans-serif; font-size:14px; letter-spacing:-0.2px; }
+  .pace-chevron{ color:var(--text-faint); transition:transform 0.2s ease; font-size:12px; }
+  .pace-chevron.open{ transform:rotate(180deg); }
+  .pace-body{
+    max-height:0; overflow:hidden; transition:max-height 0.3s ease;
+  }
+  .pace-body.open{ max-height:400px; margin-top:14px; }
+  .pace-row{ display:flex; gap:10px; margin-bottom:10px; }
+  .pace-field{ flex:1; }
+  .pace-label{ font-size:10px; color:var(--text-faint); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:5px; display:block; font-family:'JetBrains Mono', monospace; }
+  .pace-input{
+    width:100%; background:var(--bg-alt); border:1px solid var(--line); border-radius:8px;
+    padding:9px 10px; color:var(--text); font-family:'JetBrains Mono', monospace; font-size:14px;
+  }
+  .pace-input:focus{ outline:none; border-color:var(--volt); }
+  .pace-results{
+    display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px;
+  }
+  .pace-result-box{
+    background:var(--bg-alt); border-radius:10px; padding:10px 12px; text-align:center;
+  }
+  .pace-result-label{ font-size:9.5px; color:var(--text-faint); text-transform:uppercase; letter-spacing:0.5px; }
+  .pace-result-value{ font-family:'JetBrains Mono', monospace; font-weight:700; font-size:16px; color:var(--volt); margin-top:3px; }
+</style>
+</head>
+<body>
+
+<div id="confetti-layer"></div>
+<div id="week-toast">
+  <span class="toast-emoji">🏆</span>
+  <span class="toast-text" id="toastText">Semana completa!</span>
+</div>
+
+<div id="splash">
+  <div class="splash-ring"></div>
+  <div class="splash-name">Felipe<span>RUN</span></div>
+  <div class="splash-sub">carregando plano de treino</div>
+</div>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-name">Felipe<span>RUN</span></div>
+      <div class="brand-tag">21km · 08/11</div>
+    </div>
+    <div class="brand-tag" id="raceCountdownLabel">carregando...</div>
+
+    <div class="dash">
+      <div class="ring-wrap">
+        <svg width="118" height="118" viewBox="0 0 118 118">
+          <circle class="ring-bg" cx="59" cy="59" r="50"></circle>
+          <circle class="ring-fg" id="ringFg" cx="59" cy="59" r="50" stroke-dasharray="314" stroke-dashoffset="314"></circle>
+        </svg>
+        <div class="ring-label">
+          <div class="ring-pct" id="ringPct">0%</div>
+          <div class="ring-sub" id="ringSub">TREINOS</div>
+        </div>
+      </div>
+      <div class="dash-stats">
+        <div class="stat-row">
+          <div class="stat-label">Dias até a prova</div>
+          <div class="stat-value race-day" id="daysToRace">—</div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-label">Km concluídos</div>
+          <div class="stat-value accent" id="kmDone">0 / 0 km</div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-label">Treinos feitos</div>
+          <div class="stat-value" id="sessionsDone">0 / 0</div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-label">Sequência atual</div>
+          <div class="stat-value" id="streakVal">0 🔥</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="weekbar">
+      <div class="weekbar-track"><div class="weekbar-fill" id="weekbarFill" style="width:0%"></div></div>
+      <div class="weekbar-caption"><span id="weekbarLabel">Semana 1 de 11</span><span id="weekbarPct">0%</span></div>
+    </div>
+
+    <div class="badges-row" id="badgesRow"></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="weeknav" id="weekNav"></div>
+
+  <div class="week-panel" id="weekPanel"></div>
+
+  <div class="pace-card">
+    <div class="pace-title" id="paceToggle">
+      <div class="pace-title-text">⏱️ Calculadora de Ritmo (Pace)</div>
+      <div class="pace-chevron" id="paceChevron">▼</div>
+    </div>
+    <div class="pace-body" id="paceBody">
+      <div class="pace-row">
+        <div class="pace-field">
+          <label class="pace-label">Distância (km)</label>
+          <input class="pace-input" id="paceKm" type="number" step="0.1" min="0" placeholder="ex: 10">
+        </div>
+      </div>
+      <div class="pace-row">
+        <div class="pace-field">
+          <label class="pace-label">Horas</label>
+          <input class="pace-input" id="paceH" type="number" min="0" placeholder="0">
+        </div>
+        <div class="pace-field">
+          <label class="pace-label">Minutos</label>
+          <input class="pace-input" id="paceM" type="number" min="0" max="59" placeholder="0">
+        </div>
+        <div class="pace-field">
+          <label class="pace-label">Segundos</label>
+          <input class="pace-input" id="paceS" type="number" min="0" max="59" placeholder="0">
+        </div>
+      </div>
+      <div class="pace-results">
+        <div class="pace-result-box">
+          <div class="pace-result-label">Seu ritmo</div>
+          <div class="pace-result-value" id="paceResultPace">—</div>
+        </div>
+        <div class="pace-result-box">
+          <div class="pace-result-label">Projeção p/ 21km</div>
+          <div class="pace-result-value" id="paceResultProjection">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><span class="legend-dot" style="background:var(--descanso)"></span>Descanso</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--leve)"></span>Leve</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--tempo)"></span>Tempo/Intervalado</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--longao)"></span>Longão</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--race)"></span>Prova</div>
+  </div>
+
+  <footer>
+    FELIPERUN · PLANO DE 11 SEMANAS · TOQUE NO CÍRCULO PARA MARCAR O TREINO
+    <br>
+    <button class="reset-btn" id="resetBtn">Reiniciar progresso</button>
+  </footer>
+</div>
+
+<script>
+const RACE_DATE = new Date(2026,10,8); // month is 0-indexed: 10 = November
+
+const TYPE_LABEL = {D:'Descanso', L:'Leve', T:'Tempo / Intervalado', G:'Longão', R:'PROVA — Meia Maratona'};
+const DAY_NAMES = ['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+
+const plan = [
+  {n:1, start:'2026-08-24', focus:'Base aeróbica', obsType:'normal', obs:'Comece devagar, priorize terminar sem dor. Ritmo confortável (dá pra conversar).', days:[
+    {km:0,type:'D'},{km:3,type:'L'},{km:0,type:'D'},{km:4,type:'T'},{km:0,type:'D'},{km:0,type:'D'},{km:6,type:'G'}]},
+  {n:2, start:'2026-08-31', focus:'Base aeróbica', obsType:'normal', obs:'Mantenha o ritmo leve nos treinos curtos.', days:[
+    {km:0,type:'D'},{km:4,type:'L'},{km:0,type:'D'},{km:4,type:'T'},{km:0,type:'D'},{km:0,type:'D'},{km:7,type:'G'}]},
+  {n:3, start:'2026-09-07', focus:'Base aeróbica', obsType:'normal', obs:'No treino de quinta, inclua 4-5 tiros de 1min mais forte com 1min trote.', days:[
+    {km:0,type:'D'},{km:4,type:'L'},{km:0,type:'D'},{km:5,type:'T'},{km:0,type:'D'},{km:0,type:'D'},{km:9,type:'G'}]},
+  {n:4, start:'2026-09-14', focus:'Construção', obsType:'normal', obs:'Semana mais puxada. Se sentir dor (não cansaço), reduza.', days:[
+    {km:0,type:'D'},{km:5,type:'L'},{km:0,type:'D'},{km:5,type:'T'},{km:0,type:'D'},{km:0,type:'D'},{km:10,type:'G'}]},
+  {n:5, start:'2026-09-21', focus:'Recuperação', obsType:'recovery', obs:'Semana regenerativa — reduza o volume para o corpo absorver o treino.', days:[
+    {km:0,type:'D'},{km:4,type:'L'},{km:0,type:'D'},{km:4,type:'T'},{km:0,type:'D'},{km:0,type:'D'},{km:8,type:'G'}]},
+  {n:6, start:'2026-09-28', focus:'Construção', obsType:'normal', obs:'Comece a treinar com o kit/tênis que vai usar na prova.', days:[
+    {km:0,type:'D'},{km:5,type:'L'},{km:0,type:'D'},{km:6,type:'T'},{km:0,type:'D'},{km:0,type:'D'},{km:12,type:'G'}]},
+  {n:7, start:'2026-10-05', focus:'Construção', obsType:'normal', obs:'Teste géis/hidratação no longão se for usar na prova.', days:[
+    {km:0,type:'D'},{km:5,type:'L'},{km:0,type:'D'},{km:6,type:'T'},{km:0,type:'D'},{km:0,type:'D'},{km:14,type:'G'}]},
+  {n:8, start:'2026-10-12', focus:'Longão máximo', obsType:'normal', obs:'Maior longão do plano (16km). Depois desta semana começa o polimento.', days:[
+    {km:0,type:'D'},{km:6,type:'L'},{km:0,type:'D'},{km:7,type:'T'},{km:0,type:'D'},{km:0,type:'D'},{km:16,type:'G'}]},
+  {n:9, start:'2026-10-19', focus:'Recuperação', obsType:'recovery', obs:'Semana regenerativa antes do polimento final.', days:[
+    {km:0,type:'D'},{km:5,type:'L'},{km:0,type:'D'},{km:5,type:'T'},{km:0,type:'D'},{km:0,type:'D'},{km:10,type:'G'}]},
+  {n:10, start:'2026-10-26', focus:'Polimento (taper)', obsType:'normal', obs:'Reduza o volume — o trabalho pesado já foi feito, agora é recuperar. Simule o café da manhã e horário que fará no dia da prova.', days:[
+    {km:0,type:'D'},{km:4,type:'L'},{km:0,type:'D'},{km:4,type:'T'},{km:0,type:'D'},{km:0,type:'D'},{km:8,type:'G'}]},
+  {n:11, start:'2026-11-02', focus:'Semana da prova', obsType:'race', obs:'PROVA no dia 08/11 (domingo). Descanse antes e depois — sábado é descanso total.', days:[
+    {km:0,type:'D'},{km:4,type:'L'},{km:0,type:'D'},{km:3,type:'L'},{km:0,type:'D'},{km:0,type:'D'},{km:21,type:'R'}]},
+];
+
+const STORAGE_KEY = 'feliperun_progress_v1';
+let progress = {};
+try{ progress = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }catch(e){ progress = {}; }
+
+function saveProgress(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); }catch(e){}
+}
+
+function fmtDate(d){
+  return d.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
+}
+
+function dayDate(startStr, offset){
+  const d = new Date(startStr + 'T00:00:00');
+  d.setDate(d.getDate() + offset);
+  return d;
+}
+
+let activeWeek = 1;
+
+// determine current week based on today's date
+(function setInitialWeek(){
+  const today = new Date();
+  for(const w of plan){
+    const wStart = new Date(w.start + 'T00:00:00');
+    const wEnd = new Date(wStart); wEnd.setDate(wEnd.getDate()+6);
+    if(today >= wStart && today <= wEnd){ activeWeek = w.n; return; }
+  }
+  if(today < new Date(plan[0].start)) activeWeek = 1;
+  if(today > RACE_DATE) activeWeek = 11;
+})();
+
+function totalStats(){
+  let totalKm=0, doneKm=0, totalSessions=0, doneSessions=0;
+  plan.forEach(w=>{
+    w.days.forEach((d,i)=>{
+      if(d.type==='D') return;
+      totalKm += d.km;
+      totalSessions++;
+      const key = w.n+'-'+i;
+      if(progress[key]){ doneKm += d.km; doneSessions++; }
+    });
+  });
+  return {totalKm, doneKm, totalSessions, doneSessions};
+}
+
+function weekDone(w){
+  return w.days.every((d,i)=> d.type==='D' || progress[w.n+'-'+i]);
+}
+function weekHasProgress(w){
+  return w.days.some((d,i)=> d.type!=='D' && progress[w.n+'-'+i]);
+}
+
+function renderCountdown(){
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const diffMs = RACE_DATE - today;
+  const days = Math.ceil(diffMs / (1000*60*60*24));
+  const label = document.getElementById('raceCountdownLabel');
+  const val = document.getElementById('daysToRace');
+  if(days > 0){
+    label.textContent = days + ' DIAS PARA A PROVA';
+    val.textContent = days;
+  } else if(days === 0){
+    label.textContent = 'É HOJE! BOA PROVA 🏁';
+    val.textContent = '🏁';
+  } else {
+    label.textContent = 'PROVA CONCLUÍDA';
+    val.textContent = '✓';
+  }
+}
+
+function renderDash(){
+  const s = totalStats();
+  const pct = s.totalSessions ? Math.round((s.doneSessions/s.totalSessions)*100) : 0;
+  document.getElementById('ringPct').textContent = pct+'%';
+  document.getElementById('ringSub').textContent = s.doneSessions+'/'+s.totalSessions+' TREINOS';
+  const circumference = 2*Math.PI*50;
+  const offset = circumference - (pct/100)*circumference;
+  const ringFg = document.getElementById('ringFg');
+  ringFg.setAttribute('stroke-dasharray', circumference);
+  ringFg.setAttribute('stroke-dashoffset', offset);
+
+  document.getElementById('kmDone').textContent = s.doneKm+' / '+s.totalKm+' km';
+  document.getElementById('sessionsDone').textContent = s.doneSessions+' / '+s.totalSessions;
+
+  const weekPct = Math.round((s.doneSessions/s.totalSessions)*100) || 0;
+  document.getElementById('weekbarFill').style.width = weekPct+'%';
+  document.getElementById('weekbarLabel').textContent = 'Semana '+activeWeek+' de 11';
+  document.getElementById('weekbarPct').textContent = weekPct+'%';
+
+  renderCountdown();
+}
+
+function renderWeekNav(){
+  const nav = document.getElementById('weekNav');
+  nav.innerHTML = '';
+  plan.forEach(w=>{
+    const chip = document.createElement('div');
+    chip.className = 'weekchip'+(w.n===activeWeek?' active':'')+(weekDone(w)?' done':'')+(w.obsType==='race'?' race-chip':'');
+    chip.innerHTML = 'S'+w.n+(weekDone(w)?'':'')+'<span class="dot"></span>';
+    chip.onclick = ()=>{ activeWeek = w.n; renderAll(); };
+    nav.appendChild(chip);
+  });
+}
+
+function renderWeekPanel(){
+  const w = plan.find(p=>p.n===activeWeek);
+  const panel = document.getElementById('weekPanel');
+  const wStart = new Date(w.start+'T00:00:00');
+  const wEnd = new Date(wStart); wEnd.setDate(wEnd.getDate()+6);
+
+  let html = '';
+  html += '<div class="week-head">';
+  html += '<div><div class="week-title">Semana '+w.n+'</div>';
+  html += '<div class="week-dates">'+fmtDate(wStart)+' — '+fmtDate(wEnd)+'</div></div>';
+  html += '<div class="week-focus-badge">'+w.focus+'</div>';
+  html += '</div>';
+
+  html += '<div class="week-obs'+(w.obsType==='recovery'?' recovery':'')+(w.obsType==='race'?' race':'')+'">'+w.obs+'</div>';
+
+  html += '<div class="day-list">';
+  w.days.forEach((d,i)=>{
+    const key = w.n+'-'+i;
+    const checked = !!progress[key];
+    const date = dayDate(w.start, i);
+    html += '<div class="day-card type-'+d.type+(checked?' checked':'')+'" data-key="'+key+'">';
+    html += '  <div class="day-check">';
+    html += '    <svg viewBox="0 0 24 24" fill="none"><path d="M4 12l6 6L20 6" stroke="#0A0E12" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    html += '  </div>';
+    html += '  <div class="day-info">';
+    html += '    <div class="day-name">'+DAY_NAMES[i]+' · '+fmtDate(date)+'</div>';
+    html += '    <div class="day-type">'+TYPE_LABEL[d.type]+'</div>';
+    html += '  </div>';
+    html += '  <div class="day-km">'+(d.type==='D' ? '—' : d.km+'km')+'</div>';
+    html += '</div>';
+  });
+  html += '</div>';
+
+  panel.innerHTML = html;
+
+  panel.querySelectorAll('.day-card').forEach(card=>{
+    const type = card.className.match(/type-(\w)/)[1];
+    if(type==='D') return;
+    card.style.cursor = 'pointer';
+    card.addEventListener('click', ()=>{
+      const key = card.getAttribute('data-key');
+      const wasWeekDone = weekDone(w);
+      progress[key] = !progress[key];
+      saveProgress();
+
+      if(navigator.vibrate) navigator.vibrate(progress[key] ? 35 : 15);
+
+      const checkEl = card.querySelector('.day-check');
+      if(checkEl && progress[key]){
+        checkEl.classList.remove('pop');
+        void checkEl.offsetWidth;
+        checkEl.classList.add('pop');
+      }
+
+      renderAll();
+
+      const nowWeekDone = weekDone(w);
+      if(!wasWeekDone && nowWeekDone){
+        celebrateWeek(w.n);
+      }
+    });
+  });
+}
+
+function computeStreak(){
+  const ordered = [];
+  plan.forEach(w=>{
+    w.days.forEach((d,i)=>{
+      if(d.type==='D') return;
+      ordered.push(w.n+'-'+i);
+    });
+  });
+  let streak = 0;
+  for(let i=ordered.length-1; i>=0; i--){
+    if(progress[ordered[i]]){ streak++; } else { break; }
+  }
+  return streak;
+}
+
+function renderBadges(){
+  const row = document.getElementById('badgesRow');
+  const streak = computeStreak();
+  const weeksCompleted = plan.filter(w=>weekDone(w)).length;
+  document.getElementById('streakVal').textContent = streak + (streak>0 ? ' 🔥' : '');
+  row.innerHTML =
+    '<div class="badge-pill'+(streak>0?' streak-active':'')+'"><span class="emoji">🔥</span>'+streak+' em sequência</div>'+
+    '<div class="badge-pill'+(weeksCompleted>0?' trophy-active':'')+'"><span class="emoji">🏆</span>'+weeksCompleted+'/'+plan.length+' semanas completas</div>';
+}
+
+function spawnConfetti(){
+  const layer = document.getElementById('confetti-layer');
+  const colors = ['#C6FF3D','#3DDBFF','#FF6B4A','#FFD23D','#EDF2F6'];
+  const count = 60;
+  for(let i=0;i<count;i++){
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    const color = colors[Math.floor(Math.random()*colors.length)];
+    piece.style.left = (Math.random()*100)+'vw';
+    piece.style.background = color;
+    piece.style.width = (5+Math.random()*4)+'px';
+    piece.style.height = (10+Math.random()*8)+'px';
+    piece.style.borderRadius = Math.random()>0.5 ? '50%' : '2px';
+    const duration = 2.2 + Math.random()*1.4;
+    const delay = Math.random()*0.3;
+    piece.style.animationDuration = duration+'s';
+    piece.style.animationDelay = delay+'s';
+    layer.appendChild(piece);
+    setTimeout(()=>piece.remove(), (duration+delay)*1000+200);
+  }
+}
+
+function celebrateWeek(weekNum){
+  spawnConfetti();
+  const toast = document.getElementById('week-toast');
+  const text = document.getElementById('toastText');
+  text.innerHTML = '<b>Semana '+weekNum+' completa!</b> Mandou bem 💪';
+  toast.classList.add('show');
+  setTimeout(()=>toast.classList.remove('show'), 3200);
+}
+
+function renderAll(){
+  renderWeekNav();
+  renderWeekPanel();
+  renderDash();
+  renderBadges();
+}
+
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  if(confirm('Tem certeza que quer reiniciar todo o progresso do plano?')){
+    progress = {};
+    saveProgress();
+    renderAll();
+  }
+});
+
+renderAll();
+setInterval(renderCountdown, 1000*60*30);
+
+/* PACE CALCULATOR */
+const paceToggle = document.getElementById('paceToggle');
+const paceBody = document.getElementById('paceBody');
+const paceChevron = document.getElementById('paceChevron');
+paceToggle.addEventListener('click', ()=>{
+  paceBody.classList.toggle('open');
+  paceChevron.classList.toggle('open');
+});
+
+function calcPace(){
+  const km = parseFloat(document.getElementById('paceKm').value);
+  const h = parseInt(document.getElementById('paceH').value) || 0;
+  const m = parseInt(document.getElementById('paceM').value) || 0;
+  const s = parseInt(document.getElementById('paceS').value) || 0;
+  const totalSeconds = h*3600 + m*60 + s;
+  const paceBox = document.getElementById('paceResultPace');
+  const projBox = document.getElementById('paceResultProjection');
+
+  if(!km || km<=0 || totalSeconds<=0){
+    paceBox.textContent = '—';
+    projBox.textContent = '—';
+    return;
+  }
+  const paceSecPerKm = totalSeconds / km;
+  const paceMin = Math.floor(paceSecPerKm/60);
+  const paceSec = Math.round(paceSecPerKm%60);
+  paceBox.textContent = paceMin+'\'' + String(paceSec).padStart(2,'0')+'"/km';
+
+  const projSeconds = paceSecPerKm * 21.0975;
+  const projH = Math.floor(projSeconds/3600);
+  const projM = Math.floor((projSeconds%3600)/60);
+  const projS = Math.round(projSeconds%60);
+  projBox.textContent = (projH>0? projH+'h ':'') + String(projM).padStart(2,'0')+'m ' + String(projS).padStart(2,'0')+'s';
+}
+['paceKm','paceH','paceM','paceS'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', calcPace);
+});
+
+/* SPLASH SCREEN */
+window.addEventListener('load', ()=>{
+  setTimeout(()=>{
+    document.getElementById('splash').classList.add('hidden');
+  }, 900);
+});
+
+/* SERVICE WORKER (PWA install/offline) */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+
+</body>
+</html>
